@@ -79,7 +79,7 @@ function ventana() {
   v.innerHTML = `<div class="caja-v" role="dialog" aria-modal="true">
     <button class="cerrar-v" aria-label="Cerrar">${ic("cerrar")}</button>
     <div class="fotos-v"><div class="tira-v"></div><button class="ant" aria-label="Foto anterior">${ic("flecha", "giro")}</button><button class="sig" aria-label="Foto siguiente">${ic("flecha")}</button><span class="num-v"></span><div class="puntos-v"></div></div>
-    <div class="info-v"><span class="tipo-v"></span><h3></h3><div class="meta-v"></div><p class="d-v"></p>
+    <div class="info-v"><span class="tipo-v"></span><h3></h3><div class="meta-v"></div><p class="d-v"></p><div class="minis-v" aria-label="Fotos del proyecto"></div>
     <a class="btn-wsp" target="_blank" rel="noopener">${WSP_LOGO}Quiero uno así</a></div></div>`;
   document.body.append(v);
   let i = 0, n = 0;
@@ -88,7 +88,9 @@ function ventana() {
     v.querySelector(".tira-v").style.transform = `translateX(${-i * 100}%)`;
     v.querySelectorAll(".puntos-v i").forEach((p, j) => p.classList.toggle("on", j === i));
     v.querySelector(".num-v").textContent = (i + 1) + " / " + n;
+    v.querySelectorAll(".minis-v button").forEach((b, j) => b.classList.toggle("on", j === i));
   };
+  v.querySelector(".minis-v").addEventListener("click", e => { const b = e.target.closest("button"); if (b) ir(+b.dataset.k); });
   v.querySelector(".ant").onclick = () => ir(i - 1);
   v.querySelector(".sig").onclick = () => ir(i + 1);
   const cerrar = () => { v.classList.remove("abierta"); document.body.style.overflow = ""; };
@@ -110,6 +112,7 @@ function ventana() {
     v.querySelector("h3").textContent = p.t;
     v.querySelector(".meta-v").innerHTML = datos(p);
     v.querySelector(".d-v").textContent = p.d;
+    v.querySelector(".minis-v").innerHTML = p.fotos.map((f, k) => `<button type="button" data-k="${k}" aria-label="Ver foto ${k + 1}"><img src="${F(f)}" alt=""></button>`).join("");
     v.querySelector(".btn-wsp").href = wsp(p);
     ir(desde);
     document.body.style.overflow = "hidden";
@@ -161,49 +164,6 @@ if (document.fonts) {
   addEventListener("load", () => document.fonts.ready.then(remedir));
 }
 
-// Menú: franja de contacto y barra con pastilla; en celular, panel a pantalla completa.
-(() => {
-  const SITIO = "index.html";
-  const DESTINO = { "Inicio": SITIO, "Catálogo": "catalogo.html", "Ofertas": SITIO + "#ofertas", "Arma tu kit": SITIO + "#kit", "Proyectos": "#inicio-proyectos", "Contacto": SITIO + "#contacto" };
-  const LINKS = Object.keys(DESTINO);
-  const enlace = l => `href="${DESTINO[l]}"`;
-  const ACTIVO = "Proyectos";
-  const TEL = "941 052 910";
-  document.body.insertAdjacentHTML("afterbegin", `
-<div class="m-franja"><div class="m-franja-in">
-  <span>${ic("tel")}${TEL}</span><span>${ic("escudo")}Instalación con garantía</span><span class="m-sep">${ic("reloj")}Respondemos rápido por WhatsApp</span>
-</div></div>
-<header class="m-barra" id="mBarra">
-  <a class="marca" href="${SITIO}"><span class="logo"></span><span>SYSAT<small>Servicios en Tecnología</small></span></a>
-  <nav class="m-links" id="mLinks"><i class="m-pastilla"></i>${LINKS.map(l => `<a ${enlace(l)} class="${l === ACTIVO ? "on" : ""}">${l}</a>`).join("")}</nav>
-  <div class="m-acc">
-    <a class="m-tel" href="tel:+51941052910" aria-label="Llamar al ${TEL}" title="Llamar al ${TEL}">${ic("tel")}</a>
-    <a class="m-cta" href="${wsp()}" target="_blank" rel="noopener">${WSP_LOGO}<span>Cotizar</span></a>
-    <button class="m-boton" id="mBoton" aria-label="Abrir menú" aria-expanded="false"><i></i><i></i></button>
-  </div>
-</header>
-<div class="m-panel" id="mPanel" aria-hidden="true">
-  <nav>${LINKS.map((l, k) => `<a ${enlace(l)} class="${l === ACTIVO ? "on" : ""}" style="--d:${k * 55}ms"><small>0${k + 1}</small>${l}${ic("flecha")}</a>`).join("")}</nav>
-  <div class="m-contacto" style="--d:380ms">
-    <a href="tel:+51941052910">${ic("tel")}<span><small>Llamar</small>${TEL}</span></a>
-    <a href="${wsp()}" target="_blank" rel="noopener" class="v">${WSP_LOGO}<span><small>WhatsApp</small>Cotizar ahora</span></a>
-  </div>
-</div>`);
-  const links = $("#mLinks"), pas = links.querySelector(".m-pastilla");
-  const pon = a => { pas.style.width = a.offsetWidth + "px"; pas.style.transform = `translateX(${a.offsetLeft}px)`; };
-  const activo = () => links.querySelector("a.on");
-  links.querySelectorAll("a").forEach(a => a.addEventListener("mouseenter", () => pon(a)));
-  links.addEventListener("mouseleave", () => pon(activo()));
-  requestAnimationFrame(() => pon(activo()));
-  addEventListener("resize", () => pon(activo()));
-  addEventListener("scroll", () => document.body.classList.toggle("m-bajo", scrollY > 30), { passive: true });
-  const boton = $("#mBoton");
-  const abrirMenu = si => { document.body.classList.toggle("m-abierto", si); boton.setAttribute("aria-expanded", si); document.body.style.overflow = si ? "hidden" : ""; };
-  boton.onclick = () => abrirMenu(!document.body.classList.contains("m-abierto"));
-  $$("#mPanel nav a, #mPanel .m-contacto a").forEach(a => a.addEventListener("click", () => abrirMenu(false)));
-  /* «Proyectos» sube al comienzo de esta página */
-  document.addEventListener("click", e => { const a = e.target.closest('a[href="#inicio-proyectos"]'); if (!a) return; e.preventDefault(); abrirMenu(false); scrollTo({ top: 0, behavior: "smooth" }); });
-})();
 
 /* fotos de trabajos a los lados del título */
 $("#fotosFondo").innerHTML = ["camaras-04", "camaras-13", "intercom-01", "camaras-12"].map(f => `<img src="${F(f)}" alt="">`).join("");
