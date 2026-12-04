@@ -1,4 +1,4 @@
-// Inicio: título, destacados, visión nocturna, arma tu kit y trabajos.
+// Inicio: título, destacados, visión nocturna y arma tu kit.
 
 /* título con entrada 3D por palabra */
 const h1 = $("#titulo");
@@ -24,82 +24,6 @@ function corte(e) { const r = noche.getBoundingClientRect(); noche.style.setProp
 noche.addEventListener("pointerdown", e => { arrN = true; noche.setPointerCapture(e.pointerId); corte(e); });
 noche.addEventListener("pointermove", e => arrN && corte(e));
 noche.addEventListener("pointerup", () => arrN = false);
-
-/* trabajos hechos */
-const TRABAJOS = [
-  ["camaras-01", "camaras"], ["camaras-02", "camaras"], ["camaras-03", "camaras"], ["camaras-04", "camaras"], ["camaras-05", "camaras"], ["camaras-06", "camaras"], ["camaras-07", "camaras"], ["camaras-08", "camaras"],
-  ["camaras-09", "camaras"], ["camaras-10", "camaras"], ["camaras-11", "camaras"], ["camaras-12", "camaras"], ["camaras-13", "camaras"], ["camaras-14", "camaras"], ["camaras-15", "camaras"], ["camaras-16", "camaras"],
-  ["intercom-01", "intercom"], ["intercom-02", "intercom"], ["intercom-03", "intercom"], ["intercom-04", "intercom"], ["intercom-05", "intercom"], ["intercom-06", "intercom"], ["intercom-07", "intercom"], ["intercom-08", "intercom"],
-  ["electrico-01", "electrico"], ["electrico-02", "electrico"], ["electrico-03", "electrico"],
-  ["multimedia-01", "multimedia"], ["multimedia-02", "multimedia"], ["multimedia-03", "multimedia"],
-  ["mantenimiento-01", "mantenimiento"], ["mantenimiento-02", "mantenimiento"], ["mantenimiento-03", "mantenimiento"], ["mantenimiento-04", "mantenimiento"], ["mantenimiento-05", "mantenimiento"],
-  ["suelos-01", "suelos"], ["suelos-02", "suelos"], ["suelos-03", "suelos"]
-];
-const SERVICIOS = { camaras: "Cámaras", intercom: "Intercomunicadores", electrico: "Eléctrico", multimedia: "Multimedia", mantenimiento: "Mantenimiento y redes", suelos: "Estudios de suelos" };
-const menuTrabajos = $("#menuT");
-const resumenTrabajos = menuTrabajos.querySelector("summary");
-const filtrosTrabajos = $("#filtrosT");
-const galeriaTrabajos = $("#listaT");
-const masTrabajos = $("#masT");
-const galeriaMovil = matchMedia("(max-width: 700px)");
-const categoriasTrabajos = { "": "Todos los trabajos", ...SERVICIOS };
-let trabajosFiltrados = TRABAJOS;
-
-filtrosTrabajos.innerHTML = Object.entries(categoriasTrabajos).map(([id, nombre]) =>
-  '<button type="button" data-categoria="' + id + '" aria-pressed="' + (id === "") + '">' + nombre + '</button>'
-).join("");
-
-function cargarTrabajos() {
-  const inicio = galeriaTrabajos.children.length;
-  const cantidad = galeriaMovil.matches ? 4 : 6;
-  const lote = trabajosFiltrados.slice(inicio, inicio + cantidad);
-  galeriaTrabajos.insertAdjacentHTML("beforeend", lote.map(([archivo, id]) => {
-    const foto = "imagenes/trabajos/" + archivo + ".jpg";
-    const servicio = SERVICIOS[id];
-    const numero = archivo.split("-").at(-1);
-    return `<figure>
-      <button class="trabajos-foto" type="button" data-foto="${foto}" data-txt="${servicio}" aria-label="Ampliar foto ${numero} de ${servicio}">
-        <img src="${foto}" alt="" loading="lazy">
-      </button>
-      <figcaption>${servicio}</figcaption>
-    </figure>`;
-  }).join(""));
-  const visibles = galeriaTrabajos.children.length;
-  $("#totalT").textContent = visibles + " de " + trabajosFiltrados.length + " fotos";
-  masTrabajos.hidden = visibles >= trabajosFiltrados.length;
-  return galeriaTrabajos.children[inicio]?.querySelector("button");
-}
-
-filtrosTrabajos.addEventListener("click", e => {
-  const boton = e.target.closest("[data-categoria]");
-  if (!boton) return;
-  const categoria = boton.dataset.categoria;
-  filtrosTrabajos.querySelector('[aria-pressed="true"]').setAttribute("aria-pressed", "false");
-  boton.setAttribute("aria-pressed", "true");
-  $("#categoriaT").textContent = categoriasTrabajos[categoria];
-  trabajosFiltrados = categoria ? TRABAJOS.filter(([, id]) => id === categoria) : TRABAJOS;
-  galeriaTrabajos.replaceChildren();
-  cargarTrabajos();
-  menuTrabajos.open = false;
-  resumenTrabajos.focus();
-});
-menuTrabajos.addEventListener("keydown", e => {
-  if (e.key !== "Escape" || !menuTrabajos.open) return;
-  menuTrabajos.open = false;
-  resumenTrabajos.focus();
-});
-document.addEventListener("click", e => {
-  if (menuTrabajos.open && !menuTrabajos.contains(e.target)) menuTrabajos.open = false;
-});
-masTrabajos.addEventListener("click", e => {
-  const primeraNueva = cargarTrabajos();
-  if (e.detail === 0 || masTrabajos.hidden) primeraNueva?.focus();
-});
-galeriaTrabajos.addEventListener("click", e => {
-  const foto = e.target.closest("[data-foto]");
-  if (foto) verFoto(foto.dataset.foto, foto.dataset.txt);
-});
-cargarTrabajos();
 
 $("#numWsp").textContent = WHATSAPP.replace(/^51(\d{3})(\d{3})(\d{3})$/, "$1 $2 $3");
 $("#enlaceWsp").href = `https://wa.me/${WHATSAPP}`;

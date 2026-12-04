@@ -11,7 +11,7 @@ Página web de SYSAT Servicios en Tecnología para ver y cotizar cámaras de seg
 - **Arma tu kit:** casa 3D donde se eligen cuántas cámaras y se mueven a mano; muestra cuánto cubren.
 - **Catálogo de 56 productos** con buscador, filtros y detalle con zoom.
 - **Mi selección:** se agregan productos y kits y se envía la lista por WhatsApp.
-- **Trabajos hechos:** fotos de instalaciones reales.
+- **Proyectos** (`proyectos.html`): 14 trabajos reales con 38 fotos, filtros por casa, negocio, empresa y colegio, ventana con las fotos de cada proyecto y botón «Quiero uno así» por WhatsApp.
 - Se ve bien en celular y en PC.
 
 ## Cómo se abre
@@ -20,7 +20,8 @@ Es una página estática: basta abrir `index.html` con doble clic o entrar al en
 
 ## Carpetas
 
-- `index.html`, `catalogo.html`: las dos páginas.
+- `index.html`, `catalogo.html`, `proyectos.html`: las tres páginas.
+- `codigo/proyectos/`: estilos y código de la página de proyectos (los datos de cada proyecto están al inicio de `proyectos.js`).
 - `codigo/`: estilos, datos de productos y kits, carrito y las escenas 3D (`escenas3d.min.js`, se arma con `codigo/compilar.sh`).
 - `imagenes/`: fotos de productos, publicidades de kits y trabajos.
 
