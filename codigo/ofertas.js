@@ -8,7 +8,7 @@
   let idx = 0, tAuto, pausado = false;
   cover.insertAdjacentHTML("beforeend", KITS.map((kit, i) =>
     `<button type="button" class="it" data-i="${i}" aria-label="Ampliar anuncio de ${kit.nombre}">
-      <img src="${kit.foto}" alt="${kit.nombre}" loading="lazy" draggable="false">
+      <img src="${fotoDe(kit)}" alt="${kit.nombre}" loading="lazy" draggable="false">
     </button>`).join(""));
   document.body.insertAdjacentHTML("beforeend", `<div class="grande" id="ofGrande" role="dialog" aria-labelledby="ofGtit">
     <button type="button" class="x" id="ofX" aria-label="Cerrar">✕</button>

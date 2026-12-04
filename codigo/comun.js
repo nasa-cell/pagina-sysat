@@ -2,7 +2,10 @@
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const porId = id => PRODUCTOS.find(p => p.id === id) || (typeof KITS !== "undefined" ? KITS.find(k => k.id === id) : undefined);
-const fotoDe = p => p.foto || `imagenes/productos/${p.id}.webp`;
+/* fotos livianas: «mini» para tarjetas, «medio» para el detalle y «grande» (la original) solo para la lupa */
+const fotoDe = (p, t = "mini") => p.foto
+  ? (t === "grande" ? p.foto : p.foto.replace("imagenes/kits/", "imagenes/kits/mini/"))
+  : "imagenes/productos/" + (t === "grande" ? "" : t + "/") + p.id + ".webp";
 const LLAVE = "sysat-carrito";
 
 /* ---------- piezas fijas de la página ---------- */
@@ -190,10 +193,25 @@ function tarjeta(p) {
     <div class="brillo"></div></article>`;
 }
 let listaActual = PRODUCTOS;
+/* las tarjetas se ponen de a poco al bajar: así solo se descargan las fotos que se van a ver */
+const LOTE = 12;
+let vigiaLote = null;
 function pintarTarjetas(contenedor, lista) {
   listaActual = lista;
-  contenedor.innerHTML = lista.map(tarjeta).join("");
-  contenedor.querySelectorAll(".prod").forEach(el => {
+  contenedor.innerHTML = "";
+  if (vigiaLote) { vigiaLote.disconnect(); vigiaLote = null; }
+  contenedor.parentNode.querySelectorAll(".vigia-lote").forEach(v => v.remove());
+  let puestos = 0;
+  const poner = () => { const antes = contenedor.children.length; contenedor.insertAdjacentHTML("beforeend", lista.slice(puestos, puestos + LOTE).map(tarjeta).join("")); puestos += LOTE; prepararTarjetas([...contenedor.children].slice(antes)); };
+  poner();
+  if (puestos < lista.length && "IntersectionObserver" in window) {
+    const vigia = document.createElement("div"); vigia.className = "vigia-lote"; contenedor.after(vigia);
+    vigiaLote = new IntersectionObserver(es => { if (!es[0].isIntersecting) return; poner(); if (puestos >= lista.length) { vigiaLote.disconnect(); vigia.remove(); } }, { rootMargin: "600px 0px" });
+    vigiaLote.observe(vigia);
+  } else while (puestos < lista.length) poner();
+}
+function prepararTarjetas(tarjetas) {
+  tarjetas.forEach(el => {
     if (matchMedia("(hover:hover)").matches) {
       el.addEventListener("pointermove", e => {
         const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
@@ -218,7 +236,7 @@ function abrirDetalle(id) {
   enDetalle = { id, lista };
   const p = porId(id);
   $("#velo").innerHTML = `<div class="detalle" role="dialog" aria-label="${p.nombre}"><button class="cerrar" aria-label="Cerrar">✕</button>
-    <div class="zoom"><img src="${fotoDe(p)}" alt="${p.nombre}"><button class="lupa" type="button" data-lupa aria-label="Ver la foto grande con zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M10.5 7.5v6M7.5 10.5h6"/></svg></button></div>
+    <div class="zoom"><img src="${fotoDe(p, "medio")}" data-grande="${fotoDe(p, "grande")}" alt="${p.nombre}"><button class="lupa" type="button" data-lupa aria-label="Ver la foto grande con zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M10.5 7.5v6M7.5 10.5h6"/></svg></button></div>
     <div class="detalle-info"><span class="chip">${CATEGORIAS[p.cat]}</span><div class="m">${p.marca}</div><h2>${p.nombre}</h2><div class="mod">${p.modelo}</div>
     <ul>${p.car.map(c => `<li>${c}</li>`).join("")}</ul>
     <div class="botones"><button class="btn-agregar" data-agregar="${p.id}">+ Agregar a mi selección</button>
@@ -230,7 +248,7 @@ function abrirDetalle(id) {
   z.onpointermove = e => { const r = z.getBoundingClientRect(); im.style.transformOrigin = `${(e.clientX - r.left) / r.width * 100}% ${(e.clientY - r.top) / r.height * 100}%`; im.style.transform = "scale(2.3)"; };
   z.onpointerleave = () => im.style.transform = "";
   /* en celular, tocar la foto abre la lupa */
-  if (!matchMedia("(hover:hover)").matches) { z.onpointermove = null; im.onclick = () => abrirLupa(im.src, p.nombre); }
+  if (!matchMedia("(hover:hover)").matches) { z.onpointermove = null; im.onclick = () => abrirLupa(im.dataset.grande || im.src, p.nombre); }
 }
 
 /* ---------- lupa: foto a pantalla completa, se acerca con dos dedos o con doble toque y se mueve arrastrando ---------- */
@@ -273,7 +291,7 @@ lupa.addEventListener("pointermove", e => {
 });
 ["pointerup", "pointercancel"].forEach(t => lupa.addEventListener(t, e => dedos.delete(e.pointerId)));
 lupa.addEventListener("wheel", e => { e.preventDefault(); lupaZoom(lz * (e.deltaY < 0 ? 1.2 : 1 / 1.2), e.clientX, e.clientY, false); }, { passive: false });
-document.addEventListener("click", e => { const b = e.target.closest("[data-lupa]"); if (b) { e.stopPropagation(); const im = b.parentNode.querySelector("img"); abrirLupa(im.src, im.alt); } }, true);
+document.addEventListener("click", e => { const b = e.target.closest("[data-lupa]"); if (b) { e.stopPropagation(); const im = b.parentNode.querySelector("img"); abrirLupa(im.dataset.grande || im.src, im.alt); } }, true);
 addEventListener("keydown", e => { if (e.key === "Escape" && lupa.classList.contains("abierta")) { e.stopImmediatePropagation(); cerrarLupa(); } }, true);
 function pasoDetalle(d) {
   if (!enDetalle) return;

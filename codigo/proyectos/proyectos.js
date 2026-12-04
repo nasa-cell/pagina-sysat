@@ -1,6 +1,8 @@
 // Proyectos de SYSAT: datos, íconos y la ventana con las fotos de cada proyecto.
 const WHATSAPP = "51941052910";
 const F = n => "imagenes/trabajos/" + n + ".jpg";
+/* versión liviana para tarjetas y miniaturas */
+const Fm = n => "imagenes/trabajos/mini/" + n + ".webp";
 const TIPOS = { "": "Todos", casa: "Casas", negocio: "Negocios", empresa: "Empresas", colegio: "Colegios" };
 const PROYECTOS = [
   { t: "Cámaras exteriores en vivienda", tipo: "casa", lugar: "Vivienda", anio: 2025, n: "3 cámaras", d: "Cámaras en el techo y la fachada que vigilan la calle y la entrada.", fotos: ["camaras-01", "camaras-02", "camaras-03"] },
@@ -106,13 +108,13 @@ function ventana() {
   fv.addEventListener("touchend", e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) ir(i + (dx < 0 ? 1 : -1)); x0 = null; });
   return (p, desde = 0) => {
     n = p.fotos.length;
-    v.querySelector(".tira-v").innerHTML = p.fotos.map(f => `<img src="${F(f)}" alt="${p.t}">`).join("");
+    v.querySelector(".tira-v").innerHTML = p.fotos.map((f, k) => `<img src="${F(f)}" alt="${p.t}"${k ? ' loading="lazy"' : ""}>`).join("");
     v.querySelector(".puntos-v").innerHTML = p.fotos.map(() => "<i></i>").join("");
     v.querySelector(".tipo-v").textContent = TIPOS[p.tipo].replace(/s$/, "");
     v.querySelector("h3").textContent = p.t;
     v.querySelector(".meta-v").innerHTML = datos(p);
     v.querySelector(".d-v").textContent = p.d;
-    v.querySelector(".minis-v").innerHTML = p.fotos.map((f, k) => `<button type="button" data-k="${k}" aria-label="Ver foto ${k + 1}"><img src="${F(f)}" alt=""></button>`).join("");
+    v.querySelector(".minis-v").innerHTML = p.fotos.map((f, k) => `<button type="button" data-k="${k}" aria-label="Ver foto ${k + 1}"><img src="${Fm(f)}" alt=""></button>`).join("");
     v.querySelector(".btn-wsp").href = wsp(p);
     ir(desde);
     document.body.style.overflow = "hidden";
@@ -122,7 +124,7 @@ function ventana() {
 
 /* miniaturas de las demás fotos: así se ven todas, sin repetir ninguna */
 function minis(p) {
-  return `<span class="minis">${p.fotos.slice(1).map((f, k) => `<img src="${F(f)}" alt="" loading="lazy" data-k="${k + 1}">`).join("")}</span>`;
+  return `<span class="minis">${p.fotos.slice(1).map((f, k) => `<img src="${Fm(f)}" alt="" loading="lazy" data-k="${k + 1}">`).join("")}</span>`;
 }
 
 /* íconos de línea (sin emoticones) */
@@ -166,7 +168,7 @@ if (document.fonts) {
 
 
 /* fotos de trabajos a los lados del título */
-$("#fotosFondo").innerHTML = ["camaras-04", "camaras-13", "intercom-01", "camaras-12"].map(f => `<img src="${F(f)}" alt="">`).join("");
+$("#fotosFondo").innerHTML = ["camaras-04", "camaras-13", "intercom-01", "camaras-12"].map(f => `<img src="${Fm(f)}" alt="">`).join("");
 
 /* en celular las fotos van debajo del texto, en abanico */
 if (matchMedia("(max-width:760px)").matches) { const ff = $("#fotosFondo"); ff.classList.add("en-m"); $(".portada .sub").after(ff); }
@@ -189,7 +191,7 @@ function pintar(tipo, animar) {
   const forma = k => k === 0 ? "grande" : (k === 5 || k === 9) ? "ancha" : "";
   const poner = () => {
     rej.innerHTML = lista.map((p, k) => `<button data-tipo="${p.tipo}" class="tarjeta ${forma(k)} ${animar ? "entra" : "rev"}" style="animation-delay:${k * 60}ms;transition-delay:${(k % 3) * 90}ms" data-i="${PROYECTOS.indexOf(p)}">
-      <div class="foto"><img src="${F(p.fotos[0])}" alt="${p.t}" loading="lazy"><span class="chip">${TIPOS[p.tipo].replace(/s$/, "")}</span><span class="cuenta">${ic("fotos")} ${p.fotos.length} fotos</span></div>
+      <div class="foto"><img src="${Fm(p.fotos[0])}" alt="${p.t}" loading="lazy"><span class="chip">${TIPOS[p.tipo].replace(/s$/, "")}</span><span class="cuenta">${ic("fotos")} ${p.fotos.length} fotos</span></div>
       <div class="txt"><h3>${p.t}</h3>${datos(p)}<span class="d">${p.d}</span>${minis(p)}<span class="ver">Ver proyecto ${ic("flecha")}</span></div></button>`).join("");
     aparecer(); sinHueco();
   };
