@@ -70,6 +70,7 @@ html{scroll-padding-top:96px}
   .m-boton{display:block}
   .m-tel{display:none}
   .m-cta:active,.m-boton:active,.m-sel:active{transform:scale(.92)}
+  .flotantes,.flotante{display:none!important}
   .m-abierto .m-barra{background:transparent;border-color:transparent;box-shadow:none;backdrop-filter:none}
 }
 @media (max-width:360px){.m-barra .marca small{display:none}.m-barra .marca{font-size:18px}.m-barra .logo{width:36px;height:36px}}

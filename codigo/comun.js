@@ -218,7 +218,7 @@ function abrirDetalle(id) {
   enDetalle = { id, lista };
   const p = porId(id);
   $("#velo").innerHTML = `<div class="detalle" role="dialog" aria-label="${p.nombre}"><button class="cerrar" aria-label="Cerrar">✕</button>
-    <div class="zoom"><img src="${fotoDe(p)}" alt="${p.nombre}"></div>
+    <div class="zoom"><img src="${fotoDe(p)}" alt="${p.nombre}"><button class="lupa" type="button" data-lupa aria-label="Ver la foto grande con zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M10.5 7.5v6M7.5 10.5h6"/></svg></button></div>
     <div class="detalle-info"><span class="chip">${CATEGORIAS[p.cat]}</span><div class="m">${p.marca}</div><h2>${p.nombre}</h2><div class="mod">${p.modelo}</div>
     <ul>${p.car.map(c => `<li>${c}</li>`).join("")}</ul>
     <div class="botones"><button class="btn-agregar" data-agregar="${p.id}">+ Agregar a mi selección</button>
@@ -229,7 +229,52 @@ function abrirDetalle(id) {
   const z = $("#velo .zoom"), im = z.querySelector("img");
   z.onpointermove = e => { const r = z.getBoundingClientRect(); im.style.transformOrigin = `${(e.clientX - r.left) / r.width * 100}% ${(e.clientY - r.top) / r.height * 100}%`; im.style.transform = "scale(2.3)"; };
   z.onpointerleave = () => im.style.transform = "";
+  /* en celular, tocar la foto abre la lupa */
+  if (!matchMedia("(hover:hover)").matches) { z.onpointermove = null; im.onclick = () => abrirLupa(im.src, p.nombre); }
 }
+
+/* ---------- lupa: foto a pantalla completa, se acerca con dos dedos o con doble toque y se mueve arrastrando ---------- */
+const lupa = document.createElement("div");
+lupa.className = "visor-lupa";
+lupa.innerHTML = `<img alt=""><button class="cerrar-lupa" type="button" aria-label="Cerrar">✕</button><div class="lupa-botones"><button type="button" data-z="-1" aria-label="Alejar">−</button><button type="button" data-z="1" aria-label="Acercar">+</button></div><p class="lupa-ayuda">Junta o separa dos dedos para acercar. Doble toque para acercar o volver.</p>`;
+document.body.append(lupa);
+const lupaImg = lupa.querySelector("img");
+let lz = 1, lx = 0, ly = 0;
+const dedos = new Map(); let dist0 = 0, z0 = 1, ultimoToque = 0;
+function lupaPoner(animar) {
+  const r = lupa.getBoundingClientRect(), mx = (lz - 1) * r.width / 2, my = (lz - 1) * r.height / 2;
+  lx = Math.max(-mx, Math.min(mx, lx)); ly = Math.max(-my, Math.min(my, ly));
+  lupaImg.style.transition = animar ? "transform .25s" : "none";
+  lupaImg.style.transform = `translate(${lx}px,${ly}px) scale(${lz})`;
+}
+function lupaZoom(nz, cx, cy, animar) {
+  const r = lupa.getBoundingClientRect(); nz = Math.max(1, Math.min(5, nz));
+  const ox = cx - r.left - r.width / 2, oy = cy - r.top - r.height / 2;
+  lx = ox - (ox - lx) * nz / lz; ly = oy - (oy - ly) * nz / lz; lz = nz; lupaPoner(animar);
+}
+function abrirLupa(src, texto) { lupaImg.src = src; lupaImg.alt = texto || ""; lz = 1; lx = ly = 0; lupaPoner(false); lupa.classList.add("abierta"); }
+function cerrarLupa() { lupa.classList.remove("abierta"); dedos.clear(); }
+lupa.addEventListener("click", e => {
+  if (e.target.closest(".cerrar-lupa")) return cerrarLupa();
+  const b = e.target.closest("[data-z]"); if (b) { const r = lupa.getBoundingClientRect(); lupaZoom(lz * (b.dataset.z > 0 ? 1.6 : 1 / 1.6), r.left + r.width / 2, r.top + r.height / 2, true); }
+});
+lupa.addEventListener("pointerdown", e => {
+  if (e.target.closest("button")) return;
+  lupa.setPointerCapture(e.pointerId); dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (dedos.size === 2) { const [a, c] = [...dedos.values()]; dist0 = Math.hypot(a.x - c.x, a.y - c.y); z0 = lz; }
+  if (dedos.size === 1) { const t = Date.now(); if (t - ultimoToque < 300) lupaZoom(lz > 1.2 ? 1 : 2.5, e.clientX, e.clientY, true); ultimoToque = t; }
+});
+lupa.addEventListener("pointermove", e => {
+  const d = dedos.get(e.pointerId); if (!d) return;
+  if (dedos.size === 2) {
+    d.x = e.clientX; d.y = e.clientY; const [a, c] = [...dedos.values()];
+    lupaZoom(z0 * Math.hypot(a.x - c.x, a.y - c.y) / dist0, (a.x + c.x) / 2, (a.y + c.y) / 2, false);
+  } else if (lz > 1) { lx += e.clientX - d.x; ly += e.clientY - d.y; d.x = e.clientX; d.y = e.clientY; lupaPoner(false); }
+});
+["pointerup", "pointercancel"].forEach(t => lupa.addEventListener(t, e => dedos.delete(e.pointerId)));
+lupa.addEventListener("wheel", e => { e.preventDefault(); lupaZoom(lz * (e.deltaY < 0 ? 1.2 : 1 / 1.2), e.clientX, e.clientY, false); }, { passive: false });
+document.addEventListener("click", e => { const b = e.target.closest("[data-lupa]"); if (b) { e.stopPropagation(); const im = b.parentNode.querySelector("img"); abrirLupa(im.src, im.alt); } }, true);
+addEventListener("keydown", e => { if (e.key === "Escape" && lupa.classList.contains("abierta")) { e.stopImmediatePropagation(); cerrarLupa(); } }, true);
 function pasoDetalle(d) {
   if (!enDetalle) return;
   const l = enDetalle.lista, i = l.findIndex(p => p.id === enDetalle.id);
