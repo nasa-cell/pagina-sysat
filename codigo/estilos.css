@@ -624,3 +624,11 @@ footer{padding:28px 5vw;background:var(--marino);color:#cfe0ff;text-align:center
 .lupa-botones button{width:52px;height:52px;border-radius:50%;background:var(--marino);color:#fff;font-size:26px;font-weight:800;line-height:1}
 .lupa-ayuda{position:absolute;top:22px;left:16px;right:76px;font-size:13px;color:#41507a}
 @media(hover:hover){.lupa-ayuda{display:none}}
+
+/* celular: más aire a los costados, igual que en Proyectos */
+@media(max-width:900px){
+ :root{--lado:clamp(18px,5.6vw,28px)}
+ .hero .fila{padding-left:var(--lado);padding-right:var(--lado)}
+ .seccion{padding-left:var(--lado);padding-right:var(--lado)}
+ #kit{padding-left:var(--lado);padding-right:var(--lado)}
+}
